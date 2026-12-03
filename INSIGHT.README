@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INSIGHT: experiment log</title>
+<style>
+:root{--bg:#f3f6f7;--card:#fff;--ink:#12232b;--mute:#5b6b73;--line:#d5dee2;--acc:#0b6e6e;--acc-ink:#fff;--mark:#ffe08a;
+--c-Insoluble:#b4540a;--c-Low-yield:#b8860b;--c-Good-yield:#2f855a;--c-Optimised:#0b6e6e;--c-Failed:#a12d3b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a1f;--card:#162329;--ink:#e6eef1;--mute:#98aab2;--line:#2a3b43;--acc:#4fc3bd;--acc-ink:#06201f;--mark:#6b5a12;
+--c-Insoluble:#f0a060;--c-Low-yield:#e3c15a;--c-Good-yield:#6fcf97;--c-Optimised:#4fc3bd;--c-Failed:#ef8a96}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{padding:18px 24px 0;max-width:1200px;margin:auto}
+h1{font-size:1.5rem;margin:0;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:2px 0 14px}
+.notice{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:.88rem;color:var(--mute)}
+nav{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;padding:10px 16px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{max-width:1200px;margin:auto;padding:20px 24px 48px}
+section[hidden]{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:6px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:3px}
+.searchbar{display:flex;gap:8px;margin-bottom:6px}
+.searchbar input{font-size:1.15rem;padding:12px 14px}
+.hint{color:var(--mute);font-size:.88rem;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+th{background:var(--bg);color:var(--mute);font-weight:600;font-size:.82rem}
+.wrap{overflow-x:auto}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.8rem;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
+.chip{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:.78rem;color:var(--mute);margin:0 4px 3px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.stat b{display:block;font-size:2rem;line-height:1.1}
+.stat span{color:var(--mute);font-size:.85rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel h2{font-size:1rem;margin:0 0 12px}
+.bar{display:grid;grid-template-columns:130px 1fr 34px;gap:8px;align-items:center;margin:6px 0;font-size:.88rem}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.full{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.empty{padding:28px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:8px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>INSIGHT</h1>
+  <p class="sub">Experiment log for recombinant protein expression</p>
+  <div class="notice">Log IDs, conditions and lessons only. Never enter confidential sequences or construct details. Data stays in this browser; export a CSV to back up or share.</div>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-t="search" aria-selected="true">Search</button>
+    <button role="tab" data-t="dash" aria-selected="false">Dashboard</button>
+    <button role="tab" data-t="log" aria-selected="false">Log and manage</button>
+  </nav>
+</header>
+<main>
+<section id="search">
+  <div class="searchbar"><input id="q" type="search" placeholder="Search everything: insoluble, GS-007, promoter name, tag…" aria-label="Search all records"><button class="btn alt" id="clr">Clear</button></div>
+  <p class="hint" id="shint">One search checks stock IDs, primers, promoter, terminator, codon optimization, conditions and insights together. Several words must all match.</p>
+  <div id="results"></div>
+</section>
+
+<section id="dash" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="cols">
+    <div class="panel"><h2>Experiments by outcome</h2><div id="byOut"></div></div>
+    <div class="panel"><h2>Most used tags</h2><div id="byTag"></div></div>
+    <div class="panel"><h2>Good or optimised rate by promoter (%)</h2><div id="byProm"></div></div>
+  </div>
+  <h2 style="font-size:1rem;margin:22px 0 8px">Latest entries</h2>
+  <div class="wrap" id="recent"></div>
+</section>
+
+<section id="log" hidden>
+  <div class="panel">
+    <h2 id="ftitle">Add an experiment</h2>
+    <form id="f" onsubmit="return false"><div class="grid" id="fields"></div>
+    <div class="row"><button class="btn" id="save" type="button">Save experiment</button><button class="btn alt" id="cancel" type="button" hidden>Cancel edit</button></div></form>
+  </div>
+  <div class="row">
+    <button class="btn alt" id="exp">Export CSV</button>
+    <button class="btn alt" id="impb">Import CSV from Excel</button>
+    <input type="file" id="imp" accept=".csv,text/csv" hidden>
+    <button class="btn alt" id="demo">Add random demo data</button>
+    <button class="btn alt" id="wipe">Delete all records</button>
+  </div>
+  <p class="hint">To import: in Excel, choose Save As, CSV. Put column headings in the first row using the same names as the form fields.</p>
+  <div class="wrap" id="all"></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const F=[["id","Experiment ID"],["stock","Glycerol stock ID"],["primers","Primer IDs"],["promoter","Promoter"],["terminator","Terminator"],["codon","Codon optimization"],["conditions","Run conditions"],["outcome","Outcome"],["insight","Insight or lesson"],["tags","Tags (comma separated)"],["date","Date"],["owner","Logged by"]];
+const OUT=["Insoluble","Low yield","Good yield","Optimised","Failed"];
+const KEY="insight_records_v1";
+let R=[],editing=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const lab=k=>F.find(f=>f[0]===k)[1];
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2200)}
+function load(){try{R=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){R=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){toast("Could not save in this browser. Export a CSV to keep your data.")}}
+function pill(o){return o?`<span class="pill" style="color:var(--c-${esc(o).replace(/ /g,"-")},var(--mute))">${esc(o)}</span>`:""}
+function hl(t,terms){const e=esc(t);if(!terms.length)return e;const re=new RegExp("("+terms.map(x=>esc(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi");return e.replace(re,"<mark>$1</mark>")}
+
+/* tabs */
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["search","dash","log"].forEach(id=>$("#"+id).hidden=id!==b.dataset.t);
+  render()};
+
+/* search */
+function renderSearch(){
+  const terms=$("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const box=$("#results");
+  if(!R.length){box.innerHTML='<div class="empty">No records yet. Add your first experiment under Log and manage, or load the demo data.</div>';return}
+  if(!terms.length){box.innerHTML='<div class="empty">Type a keyword to see linked results from every record.</div>';return}
+  const hits=R.map(r=>{const all=F.map(f=>String(r[f[0]]||"").toLowerCase()).join(" | ");
+    if(!terms.every(t=>all.includes(t)))return null;
+    const where=F.filter(f=>terms.some(t=>String(r[f[0]]||"").toLowerCase().includes(t))).map(f=>f[1].replace(/ \(.*\)/,""));
+    return{r,where}}).filter(Boolean);
+  if(!hits.length){box.innerHTML='<div class="empty">No matches. Try one word, or check the spelling of the ID.</div>';return}
+  box.innerHTML=`<p class="hint">${hits.length} of ${R.length} experiments match.</p><div class="wrap"><table><thead><tr><th>Experiment / stock</th><th>Primers</th><th>Promoter / terminator</th><th>Codon optimization</th><th>Outcome</th><th>Insight</th><th>Matched in</th></tr></thead><tbody>`+
+  hits.map(({r,where})=>`<tr><td><b>${hl(r.id,terms)}</b><br>${hl(r.stock,terms)}</td><td>${hl(r.primers,terms)}</td><td>${hl(r.promoter,terms)} / ${hl(r.terminator,terms)}</td><td>${hl(r.codon,terms)}<br><small>${hl(r.conditions,terms)}</small></td><td>${pill(r.outcome)}</td><td>${hl(r.insight,terms)}<br>${(r.tags||"").split(",").map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">#${hl(t,terms)}</span>`).join("")}</td><td>${where.map(w=>`<span class="chip">${esc(w)}</span>`).join("")}</td></tr>`).join("")+"</tbody></table></div>";
+}
+
+/* dashboard */
+function bars(el,pairs,colorFn){
+  if(!pairs.length){el.innerHTML='<span class="hint">Nothing to show yet.</span>';return}
+  const max=Math.max(...pairs.map(p=>p[1]));
+  el.innerHTML=pairs.map(([n,c])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${Math.max(4,c/max*100)}%;${colorFn?`background:${colorFn(n)}`:""}"></i><b>${c}</b></div>`).join("");
+}
+function renderDash(){
+  const n=R.length,cnt=o=>R.filter(r=>r.outcome===o).length;
+  const good=cnt("Good yield")+cnt("Optimised"),bad=cnt("Insoluble")+cnt("Low yield")+cnt("Failed");
+  $("#stats").innerHTML=[[n,"Experiments logged"],[good,"Good yield or optimised"],[bad,"Insoluble, low yield or failed"],[R.filter(r=>r.insight&&r.insight.trim()).length,"With a written lesson"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  bars($("#byOut"),OUT.map(o=>[o,cnt(o)]).filter(p=>p[1]),o=>`var(--c-${o.replace(/ /g,"-")})`);
+  const tags={};R.forEach(r=>(r.tags||"").split(",").map(t=>t.trim().toLowerCase()).filter(Boolean).forEach(t=>tags[t]=(tags[t]||0)+1));
+  bars($("#byTag"),Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t,c])=>["#"+t,c]));
+  const pm={};R.forEach(r=>{const p=r.promoter||"unknown";pm[p]=pm[p]||[0,0];pm[p][1]++;if(r.outcome==="Good yield"||r.outcome==="Optimised")pm[p][0]++});
+  bars($("#byProm"),Object.entries(pm).sort((a,b)=>b[1][1]-a[1][1]).slice(0,6).map(([p,v])=>[p+" ("+v[1]+")",Math.round(v[0]/v[1]*100)]));
+  const rec=[...R].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).slice(0,5);
+  $("#recent").innerHTML=rec.length?`<table><thead><tr><th>ID</th><th>Date</th><th>Outcome</th><th>Insight</th></tr></thead><tbody>${rec.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.date)}</td><td>${pill(r.outcome)}</td><td>${esc(r.insight)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No entries yet.</div>';
+}
+
+/* log form + list */
+function buildForm(){
+  $("#fields").innerHTML=F.map(([k,l])=>{
+    if(k==="outcome")return `<div><label for="f_${k}">${l}</label><select id="f_${k}"><option value="">Choose outcome</option>${OUT.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
+    if(k==="insight")return `<div class="full"><label for="f_${k}">${l}</label><textarea id="f_${k}" rows="2" placeholder="What worked, what failed, and why"></textarea></div>`;
+    return `<div><label for="f_${k}">${l}</label><input id="f_${k}" ${k==="date"?'type="date"':""}></div>`}).join("");
+}
+function fillForm(r){F.forEach(([k])=>$("#f_"+k).value=r?r[k]||"":"")}
+function resetForm(){editing=null;fillForm(null);$("#f_date").value=new Date().toISOString().slice(0,10);$("#ftitle").textContent="Add an experiment";$("#save").textContent="Save experiment";$("#cancel").hidden=true}
+$("#save").onclick=()=>{
+  const r={};F.forEach(([k])=>r[k]=$("#f_"+k).value.trim());
+  if(!r.id){toast("Enter an experiment ID first");$("#f_id").focus();return}
+  if(editing!==null)R[editing]=r;
+  else{if(R.some(x=>x.id.toLowerCase()===r.id.toLowerCase())){toast("That experiment ID already exists. Edit it from the list.");return}R.push(r)}
+  save();toast(editing!==null?"Changes saved":"Experiment saved");resetForm();renderAll()};
+$("#cancel").onclick=resetForm;
+function renderList(){
+  $("#all").innerHTML=R.length?`<table><thead><tr><th>ID</th><th>Stock</th><th>Outcome</th><th>Insight</th><th></th></tr></thead><tbody>${R.map((r,i)=>`<tr><td>${esc(r.id)}</td><td>${esc(r.stock)}</td><td>${pill(r.outcome)}</td><td>${esc(r.insight)}</td><td style="white-space:nowrap"><button class="btn alt" data-e="${i}">Edit</button> <button class="btn alt" data-d="${i}">Delete</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">No records yet. Fill in the form above to log your first experiment.</div>';
+}
+$("#all").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e!==undefined){editing=+b.dataset.e;fillForm(R[editing]);$("#ftitle").textContent="Edit "+R[editing].id;$("#save").textContent="Save changes";$("#cancel").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+  if(b.dataset.d!==undefined){const r=R[+b.dataset.d];if(confirm("Delete "+r.id+"?")){R.splice(+b.dataset.d,1);save();toast("Deleted");renderAll()}}};
+
+/* csv */
+const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+$("#exp").onclick=()=>{
+  if(!R.length){toast("Nothing to export yet");return}
+  const csv=[F.map(f=>q(f[1])).join(",")].concat(R.map(r=>F.map(f=>q(r[f[0]])).join(","))).join("\r\n");
+  const name="insight-records-"+new Date().toISOString().slice(0,10)+".csv";
+  if(typeof claude!=="undefined"&&claude.use){
+    claude.use("downloads").then(d=>{if(!d){toast("Saving files is not available in this view");return}
+      return d.save({filename:name,data:"\ufeff"+csv}).then(()=>toast("CSV exported"))})
+    .catch(e=>{if(!e||e.code!=="declined")toast("Could not save the CSV")});
+    return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download=name;a.click();toast("CSV exported")};
+function parseCSV(t){const rows=[];let r=[],c="",inq=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(inq){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else inq=false}else c+=ch}
+    else if(ch==='"')inq=true;
+    else if(ch===","){r.push(c);c=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}
+    else c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}
+  return rows.filter(x=>x.some(v=>v.trim()))}
+$("#impb").onclick=()=>$("#imp").click();
+$("#imp").onchange=e=>{const file=e.target.files[0];if(!file)return;
+  const rd=new FileReader();rd.onload=()=>{
+    const rows=parseCSV(String(rd.result).replace(/^\ufeff/,""));
+    if(rows.length<2){toast("The file has no data rows");return}
+    const head=rows[0].map(h=>h.trim().toLowerCase());
+    const map=F.map(([k,l])=>head.findIndex(h=>h===l.toLowerCase()||h===k||h===l.toLowerCase().replace(/ \(.*\)/,"")));
+    if(map[0]<0){toast("No “Experiment ID” column found in the first row");return}
+    let added=0,skipped=0;
+    rows.slice(1).forEach(row=>{const r={};F.forEach(([k],i)=>r[k]=map[i]>=0?(row[map[i]]||"").trim():"");
+      if(!r.id||R.some(x=>x.id.toLowerCase()===r.id.toLowerCase())){skipped++;return}R.push(r);added++});
+    save();renderAll();toast(`Imported ${added}, skipped ${skipped} (blank or duplicate ID)`)};
+  rd.readAsText(file);e.target.value=""};
+
+/* demo data: random, made-up and illustrative only. Not real experiments. */
+$("#demo").onclick=()=>{
+  let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)],num=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pad=n=>String(n).padStart(3,"0");
+  const prom=["T7","T7-lac","araBAD","tac","rhaBAD"],term=["T7 term","rrnB T1","none"],tg=["His","MBP","SUMO","GST","none"];
+  const cod=["E. coli optimised v1","E. coli optimised v2","GC-adjusted","Harmonised rare codons","Native"];
+  const cond=["18 °C, 0.2 mM IPTG, 16 h","25 °C, 0.5 mM IPTG, 6 h","30 °C, 1 mM IPTG, 4 h","16 °C, 0.1 mM IPTG, 20 h","37 °C, 1 mM IPTG, 3 h"];
+  const mix=["Insoluble","Insoluble","Insoluble","Low yield","Low yield","Good yield","Good yield","Good yield","Optimised","Optimised","Failed"];
+  const ins={"Insoluble":["Aggregated at 37 °C. Lower the temperature next.","Inclusion bodies seen. Try a solubility tag.","Insoluble at high IPTG. Reduce induction strength."],
+  "Low yield":["Weak expression. This promoter may be too weak for the host.","Yield dropped at scale-up. Check aeration.","Rare codons suspected. Try a harmonised set."],
+  "Good yield":["Reliable yield. Keep these conditions as the default.","Good yield at low IPTG and a long induction.","Repeatable across two glycerol stocks."],
+  "Optimised":["Improved after switching to a SUMO tag. Keep it.","Yield doubled after lowering the temperature.","Codon change fixed the low expression."],
+  "Failed":["No expression. Recheck the primer pair and sequencing.","Culture stalled after induction. Toxic protein suspected.","Glycerol stock did not revive. Re-streak from backup."]};
+  const owners=["Scientist A","Scientist B","Scientist C","Intern"];
+  const start=R.length;
+  for(let i=1;i<=32;i++){
+    const o=pick(mix),t=pick(tg),c=pick(cond),p1=num(10,99);
+    const tags=[o.toLowerCase().replace(/ /g,"-"),"tag-"+t.toLowerCase(),/^(16|18)/.test(c)?"low-temp":"standard-temp"];
+    const r={id:"EXP-"+pad(start+i),stock:"GS-"+pad(num(1,240)),primers:"PR-"+pad(p1)+(rnd()<.6?", PR-"+pad(p1+1):""),promoter:pick(prom),terminator:pick(term),codon:pick(cod),conditions:c,outcome:o,insight:pick(ins[o]),tags:tags.join(", "),date:"2026-"+(num(9,11))+"-"+String(num(1,26)).padStart(2,"0"),owner:pick(owners)};
+    r.date=r.date.replace(/-(\d)-/,"-0$1-");
+    R.push(r)}
+  save();renderAll();toast("Added 32 random demo experiments (made up, not real data)")};
+$("#wipe").onclick=()=>{if(R.length&&confirm("Delete all "+R.length+" records from this browser? Export a CSV first if you need a backup.")){R=[];save();renderAll();toast("All records deleted")}};
+
+$("#q").oninput=renderSearch;
+$("#clr").onclick=()=>{$("#q").value="";renderSearch();$("#q").focus()};
+function renderAll(){renderSearch();renderDash();renderList()}
+function render(){renderAll()}
+load();buildForm();resetForm();renderAll();
+</script>
+</body>
+</html>
