@@ -12,7 +12,7 @@ Reuse it by searching before starting a new run.
 
 **What you get:** One keyword search shows linked results from all the sheets. A dashboard shows patterns, such as outcomes, top tags and latest lessons.
 
-**The value:** Fewer repeat runs, faster starts, less waste and knowledge that stays when people move on. The example estimate is about 80 hours saved per month (2 × 5 × 8), and the pilot will confirm real values.
+**The value:** Fewer repeat runs, faster starts, less waste and knowledge that stays when people move on. The example estimate is about 80 hours saved per month (X × Y × Z), and the pilot will confirm real values.
 
 **The plan:**
 A small pilot with one team.
